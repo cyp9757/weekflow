@@ -33,6 +33,7 @@ import {
   moveOverdueToWeek,
   normalizePlan,
   normalizeState,
+  overdueTasks,
   poolOdds,
   poolStock,
   projectTasks,
@@ -572,4 +573,29 @@ test('deferSingleTask moves only the selected task and leaves the project flow a
   assert.equal(state.tasks.find((task) => task.id === b.id).weekStart, addWeeksISO(CURRENT, 2));
   assert.equal(state.tasks.find((task) => task.id === b.id).carryOver, true);
   assert.equal(state.tasks.find((task) => task.id === c.id).weekStart, before[c.id]);
+});
+
+test('recurring weekly tasks are never treated as overdue or merged into the current week', () => {
+  const state = createDefaultState(NOW);
+  const previous = addWeeksISO(CURRENT, -1);
+  const recurring = createTask(
+    state,
+    { title: '每周健身', weekStart: previous, points: 50 },
+    NOW,
+  );
+  recurring.seriesId = 'sr_test';
+  recurring.recurring = true;
+  const normal = createTask(
+    state,
+    { title: '普通逾期任务', weekStart: previous, points: 20 },
+    NOW,
+  );
+  assert.deepEqual(
+    overdueTasks(state, CURRENT).map((task) => task.id),
+    [normal.id],
+  );
+  const moved = moveOverdueToWeek(state, CURRENT);
+  assert.equal(moved.moved, 1);
+  assert.equal(state.tasks.find((task) => task.id === recurring.id).weekStart, previous);
+  assert.equal(state.tasks.find((task) => task.id === normal.id).weekStart, CURRENT);
 });

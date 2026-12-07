@@ -822,6 +822,8 @@ export function overdueTasks(state, beforeWeek, { projectId = null } = {}) {
     .filter(
       (task) =>
         task.status !== 'done' &&
+        !task.seriesId &&
+        !task.recurring &&
         task.weekStart < beforeWeek &&
         (!projectId || task.projectId === projectId),
     )
@@ -1223,6 +1225,8 @@ export function moveOverdueToWeek(state, weekStart, { projectId = null } = {}, n
   const scope = state.tasks.filter(
     (task) =>
       task.status !== 'done' &&
+      !task.seriesId &&
+      !task.recurring &&
       task.weekStart < target &&
       (!projectId || task.projectId === projectId),
   );
